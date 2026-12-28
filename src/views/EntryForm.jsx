@@ -5,7 +5,7 @@ import { isLow, isVeryHigh, SYMPTOMS, unanswered } from "../lib/bp.js";
 import { dayKey, fromFields, timeKey } from "../lib/dates.js";
 import { savedMeal } from "../lib/meals.js";
 import { situationNow } from "../lib/stats.js";
-import { checkActivity, checkMeal, checkReading, checkSymptom, checkWeight, LB } from "../lib/validate.js";
+import { checkActivity, checkMeal, checkReading, checkSymptom, checkWeight, isWholeReading, LB } from "../lib/validate.js";
 import { clearDraft, useDraft } from "../useDraft.js";
 
 // Adds or edits one entry. Daily check-in is the usual way to add; this page is
@@ -74,7 +74,7 @@ export default function EntryForm({ type, data, actions, editing, go, setToast }
   }
 
   const numbers = { systolic: Number(form.systolic), diastolic: Number(form.diastolic) };
-  const complete = type === "reading" && numbers.diastolic >= 20 && numbers.systolic >= 60 && numbers.systolic > numbers.diastolic;
+  const complete = type === "reading" && isWholeReading(numbers);
   const veryHigh = complete && isVeryHigh(numbers, pregnant);
   const situation = situationNow(data);
 

@@ -7,7 +7,7 @@ import { savedMeal } from "../lib/meals.js";
 import { dosesOn, scheduleOn } from "../lib/medicines.js";
 import { bp, describe } from "../lib/report.js";
 import { situationNow } from "../lib/stats.js";
-import { checkActivity, checkMeal, checkReading, checkSymptom } from "../lib/validate.js";
+import { checkActivity, checkMeal, checkReading, checkSymptom, isWholeReading } from "../lib/validate.js";
 import { clearDraft, useDraft } from "../useDraft.js";
 
 const DRAFT = "mybp.check-in";
@@ -77,7 +77,7 @@ export default function CheckIn({ data, actions, setToast }) {
 
   const readings = [form.first, form.second].filter(filled)
     .map((r) => ({ systolic: Number(r.systolic), diastolic: Number(r.diastolic) }));
-  const typed = readings.filter((r) => r.diastolic >= 20 && r.systolic >= 60 && r.systolic > r.diastolic);
+  const typed = readings.filter(isWholeReading);
   const veryHigh = typed.some((r) => isVeryHigh(r, pregnant));
   const low = typed.some(isLow);
   const situation = situationNow(data, typed);

@@ -11,7 +11,7 @@ import { mealDays, mostLogged, symptomDays } from "./rows.js";
 import { makeSample } from "./sample.js";
 import { average, inPeriod, nearestReading, situationNow, weekAgainstUsual } from "./stats.js";
 import { clean, createLocalStore, EMPTY, KEY } from "./store.js";
-import { ageOn, checkActivity, checkMeal, checkProfile, checkReading, checkSymptom, checkWeight, isEntry, isMeal, isMedicine, isProfile, showHeight, showWeight } from "./validate.js";
+import { ageOn, checkActivity, checkMeal, checkProfile, checkReading, checkSymptom, checkWeight, isEntry, isMeal, isMedicine, isProfile, isWholeReading, showHeight, showWeight } from "./validate.js";
 
 const now = new Date(2026, 2, 20, 15, 0);
 const on = (day, hour = 8, minute = 0) => new Date(2026, 2, day, hour, minute);
@@ -75,6 +75,20 @@ describe("symptom notices", () => {
     expect(situationNow(data([...list.entries, reading(on(20, 10), 85, 55)]), [], now)).toMatchObject({ veryHigh: false, low: true });
     expect(situationNow(data([reading(on(20, 10), 85, 55)]), [{ systolic: 120, diastolic: 80 }], now).low).toBe(false);
   });
+});
+
+describe("messages while typing a reading", () => {
+  it.each([[58, 35], [40, 20], [60, 35], [89, 59], [190, 100], [300, 200]])("counts %i/%i, which can be saved", (systolic, diastolic) => {
+    const typed = { systolic, diastolic };
+    expect(checkReading(form({ systolic: String(systolic), diastolic: String(diastolic) }), now).entry).toBeTruthy();
+    expect(isWholeReading(typed)).toBe(true);
+  });
+  it("calls for help with 58/35 and fainting", () => {
+    const situation = situationNow(data([]), [{ systolic: 58, diastolic: 35 }], now);
+    expect(notices({ symptoms: ["Fainting"] }, situation)).toEqual(["now"]);
+  });
+  it.each([["12", "80"], ["120", "8"], ["5", "35"], ["120", ""]])("ignores half-typed %s/%s", (systolic, diastolic) =>
+    expect(isWholeReading({ systolic, diastolic })).toBe(false));
 });
 
 describe("averages and periods", () => {

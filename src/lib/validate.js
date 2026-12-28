@@ -10,6 +10,18 @@ function readTime(form, now, errors) {
   return at;
 }
 
+const inRange = (n, low, high) => n !== null && n >= low && n <= high;
+const systolicOk = (n) => inRange(n, 40, 300);
+const diastolicOk = (n) => inRange(n, 20, 200);
+
+// Is this a reading that could be saved? Messages shown while typing use this, so
+// half-typed numbers are ignored but no reading that can be saved is missed.
+export const isWholeReading = (r) => {
+  const systolic = whole(r.systolic);
+  const diastolic = whole(r.diastolic);
+  return systolicOk(systolic) && diastolicOk(diastolic) && systolic > diastolic;
+};
+
 // Returns errors that block saving, and `unusual` when the numbers are possible
 // but odd enough that the person should confirm them first.
 export function checkReading(form, now = new Date()) {
@@ -19,10 +31,10 @@ export function checkReading(form, now = new Date()) {
   const hasPulse = String(form.pulse).trim() !== "";
   const pulse = hasPulse ? whole(form.pulse) : null;
 
-  if (systolic === null || systolic < 40 || systolic > 300) {
+  if (!systolicOk(systolic)) {
     errors.systolic = "Enter a whole number from 40 to 300.";
   }
-  if (diastolic === null || diastolic < 20 || diastolic > 200) {
+  if (!diastolicOk(diastolic)) {
     errors.diastolic = "Enter a whole number from 20 to 200.";
   }
   if (!errors.systolic && !errors.diastolic && systolic <= diastolic) {
