@@ -78,7 +78,7 @@ export function SymptomFields({ form, set, errors, situation }) {
       <Choices many legend="What did you feel?" name="symptom" value={form.symptoms} onChange={(symptoms) => set({ symptoms })}
         options={SYMPTOMS.map((s) => [s, s])} error={errors.symptoms} />
       {asksIfSudden(form.symptoms, situation) && (
-        <Choices legend="Is the numbness or weakness new or sudden?" name="sudden" value={form.sudden} onChange={(sudden) => set({ sudden })} error={errors.sudden}
+        <Choices legend="Is the numbness or weakness new or sudden?" name="sudden" value={form.sudden} onChange={(sudden) => set({ sudden })} error={!form.sudden && errors.sudden}
           options={[["yes", "Yes"], ["no", "No"]]} />
       )}
       <UrgentSymptom notice={urgentNotice(form, situation)} />
