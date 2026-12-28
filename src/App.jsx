@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actions, useEntries } from "./useEntries.js";
 import { clearDraft } from "./useDraft.js";
+import { TestLimits } from "./ui/bits.jsx";
 import Home from "./views/Home.jsx";
 import CheckIn from "./views/CheckIn.jsx";
 import EntryForm, { FORM_TYPES } from "./views/EntryForm.jsx";
@@ -100,10 +101,8 @@ export default function App() {
       </main>
       <footer>
         <p>
-          <strong>This is a test version. Please enter made-up information only.</strong> MyBP keeps
-          records and points out possible patterns. It does not diagnose, and it does not replace your
-          doctor. Never change your medicine because of something you see here. Entries stay in this
-          browser and are not sent anywhere.
+          <TestLimits /> MyBP does not diagnose, and it does not replace your doctor. Entries stay in this browser
+          and are not sent anywhere, so <a href="#setup">download a backup</a> once a week.
         </p>
       </footer>
       <div className="toast-area" role="status">

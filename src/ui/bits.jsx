@@ -74,10 +74,10 @@ export function VeryHigh({ pregnant }) {
     <div className="emergency" role="alert">
       <h2>{pregnant ? "This is at or above 160/110" : "This is above 180/120"}</h2>
       <p>
-        <strong>Call 911 or your local emergency number now</strong> if you also have{" "}
+        <strong>Call {EMERGENCY} now</strong> if you also have{" "}
         {pregnant
-          ? "a severe headache, a change in vision, belly pain, chest pain, a lot of swelling, shortness of breath, numbness, weakness or trouble speaking."
-          : "chest pain, shortness of breath, back pain, numbness, weakness, a change in vision or trouble speaking."}{" "}
+          ? "a severe headache, a change in vision, belly pain, chest pain, a lot of swelling, shortness of breath, numbness, weakness, trouble speaking, confusion, loss of balance or a drooping face."
+          : "chest pain, shortness of breath, back pain, numbness, weakness, a change in vision, trouble speaking, confusion, loss of balance, a drooping face or a sudden severe headache."}{" "}
         Don’t wait to see if it comes down.
       </p>
       <p>
@@ -89,16 +89,36 @@ export function VeryHigh({ pregnant }) {
   );
 }
 
-export function UrgentSymptom({ notice }) {
-  if (!notice) return null;
+const EMERGENCY = "911 or your local emergency number";
+const NOTICES = {
+  now: <><strong>This can be an emergency. Call {EMERGENCY} now, even if it goes away.</strong> Don’t stop to record it first.</>,
+  check: <><strong>This symptom can be an emergency.</strong> If it is new, sudden or severe, or your blood pressure is very high, call {EMERGENCY} now, even if it goes away. Don’t stop to record it first.</>,
+  low: <><strong>You feel unwell and your blood pressure is low. Sit or lie down, and call your doctor right away.</strong> If you faint, become confused, or have chest pain, shortness of breath or cold, clammy skin, call {EMERGENCY} now.</>,
+  faint: <><strong>Call your doctor about fainting, even if you feel better.</strong> If you also have chest pain, shortness of breath or an uneven heartbeat, call {EMERGENCY} now.</>,
+};
+
+export const SymptomNotices = ({ list }) => list.map((n) => (
+  <div className="emergency" role="alert" key={n}><p>{NOTICES[n]}</p></div>
+));
+
+export function LowReading() {
   return (
-    <div className="emergency" role="alert">
-      <p>
-        {notice === "now"
-          ? <><strong>This can be an emergency. Call 911 or your local emergency number now.</strong> Don’t stop to record it first.</>
-          : <><strong>This symptom can be an emergency.</strong> If it is new, sudden or severe, or your blood pressure is very high, call 911 or your local emergency number now. Don’t stop to record it first.</>}
-      </p>
-    </div>
+    <p className="notice" role="status">
+      <span>
+        <strong>This is below 90/60.</strong> Some people feel fine at this level. If you feel dizzy, sick or faint, sit or lie
+        down and call your doctor right away. If you pass out, become confused or have chest pain, call {EMERGENCY}.
+      </span>
+    </p>
+  );
+}
+
+export function TestLimits() {
+  return (
+    <>
+      <strong>This is a test version that no doctor or nurse has checked yet.</strong> Use it as a notebook, alongside your
+      usual way of recording readings. Don’t change any medicine because of it. <strong>No warning here doesn’t mean you
+      are fine.</strong> If you feel seriously unwell, get help right away.
+    </>
   );
 }
 

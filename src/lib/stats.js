@@ -1,4 +1,4 @@
-import { atOrAbove, isVeryHigh } from "./bp.js";
+import { atOrAbove, isLow, isVeryHigh } from "./bp.js";
 import { DAY, dayKey, startOfDay } from "./dates.js";
 
 export const ofType = (entries, type) => entries.filter((e) => e.type === type);
@@ -75,8 +75,20 @@ export function nearestReading(symptom, readings) {
   return best;
 }
 
-// Was the latest reading very high, and taken in the last 24 hours?
-export function recentVeryHigh(entries, pregnant, now = new Date()) {
+// The latest reading, if it was taken in the last 24 hours.
+export function recentReading(entries, now = new Date()) {
   const latest = newestFirst(readingsOf(entries))[0];
-  return Boolean(latest) && now - new Date(latest.at) < DAY && isVeryHigh(latest, pregnant);
+  return latest && now - new Date(latest.at) < DAY ? latest : null;
+}
+
+// What the symptom notices need to know. `typed` holds readings in the form being
+// filled in. They replace the saved one when working out if the reading is low.
+export function situationNow({ entries, profile }, typed = [], now = new Date()) {
+  const recent = recentReading(entries, now);
+  const readings = [...typed, ...(recent ? [recent] : [])];
+  return {
+    pregnant: profile.pregnant,
+    veryHigh: readings.some((r) => isVeryHigh(r, profile.pregnant)),
+    low: (typed.length ? typed : readings).some(isLow),
+  };
 }

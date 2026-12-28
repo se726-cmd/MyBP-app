@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asksIfSudden, atOrAbove, isVeryHigh, urgentNotice } from "./bp.js";
+import { atOrAbove, isLow, isVeryHigh, notices, suddenOnes, unanswered } from "./bp.js";
 import { dayKey, formatGap } from "./dates.js";
 import { FOODS } from "./foods.js";
 import { mealChoices } from "./meals.js";
@@ -9,7 +9,7 @@ import { findPatterns, patternDetail } from "./patterns.js";
 import { buildReport, reportText, toCsv } from "./report.js";
 import { mealDays, mostLogged, symptomDays } from "./rows.js";
 import { makeSample } from "./sample.js";
-import { average, inPeriod, nearestReading, recentVeryHigh, weekAgainstUsual } from "./stats.js";
+import { average, inPeriod, nearestReading, situationNow, weekAgainstUsual } from "./stats.js";
 import { clean, createLocalStore, EMPTY, KEY } from "./store.js";
 import { ageOn, checkActivity, checkMeal, checkProfile, checkReading, checkSymptom, checkWeight, isEntry, isMeal, isMedicine, isProfile, showHeight, showWeight } from "./validate.js";
 
@@ -36,27 +36,44 @@ describe("levels", () => {
   ])("%i/%i, pregnant %s", (systolic, diastolic, pregnant, is) => expect(isVeryHigh({ systolic, diastolic }, pregnant)).toBe(is));
 });
 
-describe("emergency symptom notice", () => {
-  const notice = (symptom, sudden, situation) => urgentNotice({ symptoms: [symptom], sudden }, situation);
-  it.each(["Chest pain", "Shortness of breath", "Change in vision", "Difficulty speaking"])("always shows for %s", (s) => expect(notice(s)).toBe("check"));
-  it.each(["Numbness", "Weakness"])("asks about %s first", (s) => {
-    expect(asksIfSudden([s])).toBe(true);
-    expect([notice(s), notice(s, "no"), notice(s, "yes")]).toEqual([null, null, "now"]);
+describe("symptom notices", () => {
+  const shown = (symptoms, answers, situation) => notices({ symptoms: [symptoms].flat(), ...answers }, situation);
+  it.each(["Chest pain", "Shortness of breath", "Change in vision", "Difficulty speaking", "Confusion", "Face drooping"])("always shows for %s", (s) => {
+    expect(shown(s)).toEqual(["check"]);
+    expect(shown(s, {}, { veryHigh: true })).toEqual(["now"]);
   });
+  it.each(["Numbness", "Weakness", "Loss of balance"])("asks about %s first", (s) => {
+    expect(suddenOnes([s])).toEqual([s]);
+    expect(unanswered({ symptoms: [s] })).toEqual({ sudden: "Choose Yes or No." });
+    expect([shown(s), shown(s, { sudden: "no" }), shown(s, { sudden: "yes" })]).toEqual([[], [], ["now"]]);
+    expect(shown(s, {}, { veryHigh: true })).toEqual(["now"]);
+  });
+  it("asks if a headache is sudden and severe, also with a very high reading", () => {
+    expect(unanswered({ symptoms: ["Headache"] }, { veryHigh: true })).toEqual({ suddenHeadache: "Choose Yes or No." });
+    expect([shown("Headache"), shown("Headache", { suddenHeadache: "no" }), shown("Headache", { suddenHeadache: "yes" })]).toEqual([[], [], ["now"]]);
+  });
+  it("ignores an answer left over from a symptom no longer chosen", () =>
+    expect(shown("Fatigue", { sudden: "yes", suddenHeadache: "yes" })).toEqual([]));
   it("shows for back pain only with a very high reading", () => {
-    expect(notice("Back pain")).toBe(null);
-    expect(notice("Back pain", "", { veryHigh: true })).toBe("now");
-    expect(notice("Headache", "", { veryHigh: true })).toBe(null);
+    expect(shown("Back pain")).toEqual([]);
+    expect(shown("Back pain", {}, { veryHigh: true })).toEqual(["now"]);
   });
   it("shows every listed symptom in pregnancy without asking", () => {
-    for (const s of ["Back pain", "Numbness", "Headache", "Swelling"]) expect(notice(s, "no", { pregnant: true })).toBe("check");
-    expect(asksIfSudden(["Numbness"], { pregnant: true })).toBe(false);
+    for (const s of ["Back pain", "Numbness", "Headache", "Swelling", "Loss of balance"]) expect(shown(s, {}, { pregnant: true })).toEqual(["check"]);
+    expect(unanswered({ symptoms: ["Numbness", "Headache"] }, { pregnant: true })).toEqual({});
   });
-  it("uses the latest reading only for a day", () => {
-    const list = [reading(on(20, 9), 190, 100)];
-    expect(recentVeryHigh(list, false, now)).toBe(true);
-    expect(recentVeryHigh(list, false, on(21, 10))).toBe(false);
-    expect(recentVeryHigh([...list, reading(on(20, 10), 130)], false, now)).toBe(false);
+  it("handles feeling unwell with a low reading, and fainting", () => {
+    for (const s of ["Dizziness", "Lightheadedness", "Nausea"]) expect([shown(s), shown(s, {}, { low: true })]).toEqual([[], ["low"]]);
+    expect([shown("Fainting"), shown("Fainting", {}, { low: true })]).toEqual([["faint"], ["now"]]);
+    expect(shown(["Chest pain", "Dizziness"], {}, { low: true })).toEqual(["check", "low"]);
+  });
+  it.each([[89, 70, true], [110, 59, true], [90, 60, false]])("%i/%i is low: %s", (systolic, diastolic, is) => expect(isLow({ systolic, diastolic })).toBe(is));
+  it("uses the latest reading only for a day, and typed readings first for low", () => {
+    const list = data([reading(on(20, 9), 190, 100)]);
+    expect(situationNow(list, [], now)).toMatchObject({ veryHigh: true, low: false });
+    expect(situationNow(list, [], on(21, 10)).veryHigh).toBe(false);
+    expect(situationNow(data([...list.entries, reading(on(20, 10), 85, 55)]), [], now)).toMatchObject({ veryHigh: false, low: true });
+    expect(situationNow(data([reading(on(20, 10), 85, 55)]), [{ systolic: 120, diastolic: 80 }], now).low).toBe(false);
   });
 });
 

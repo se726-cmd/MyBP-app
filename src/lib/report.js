@@ -105,6 +105,8 @@ export const medicineLine = (m) => {
   };
 };
 
+export const REPORT_SOURCE = "Readings and notes were entered by the patient. MyBP is a test version that no clinician has reviewed.";
+
 export function reportText(report, questions = "", everyReading = false) {
   const stamp = (at) => `${formatDate(at)} ${formatTime(at)}`;
   const avg = (a) => (a ? `${bp(a)} (${count(a.count, "reading")})` : "no readings");
@@ -132,6 +134,7 @@ export function reportText(report, questions = "", everyReading = false) {
   section("Notes", report.notes.map((n) => `${stamp(n.at)}: ${n.notes}`));
   if (questions.trim()) lines.push("", "Questions for the doctor", questions.trim());
   if (everyReading) section("All readings (mm Hg)", report.readings.map((r) => `${stamp(r.at)}: ${[bp(r), r.pulse && `pulse ${r.pulse}`, r.notes].filter(Boolean).join("; ")}`));
+  lines.push("", REPORT_SOURCE);
   return lines.join("\n");
 }
 

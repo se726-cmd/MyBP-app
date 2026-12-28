@@ -107,7 +107,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px;
   background: var(--warn); padding: 8px var(--gutter-r) 8px var(--gutter-l);
 }
-form .notice { padding: 14px 16px; border-radius: 10px; }
+form .notice, .notice.before { padding: 14px 16px; border-radius: 10px; }
 .problem { padding-block: 14px; font-weight: 600; }
 .average { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin: 8px 0 18px; }
 .figure { font-size: clamp(3rem, 9vw, 4.25rem); line-height: 1; font-weight: 700; letter-spacing: -0.02em; }

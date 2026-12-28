@@ -4,7 +4,7 @@ import { PeriodPicker } from "../ui/bits.jsx";
 import { REFERENCE, SEVERITY } from "../lib/bp.js";
 import { formatDate, formatTime } from "../lib/dates.js";
 import { PATTERN_CAUTION, patternDetail, patternTitle } from "../lib/patterns.js";
-import { bp, buildReport, count, lasted, medicineLine, nearText, periodName, reportText } from "../lib/report.js";
+import { bp, buildReport, count, lasted, medicineLine, nearText, periodName, REPORT_SOURCE, reportText } from "../lib/report.js";
 
 const IN_PREVIEW = import.meta.env.MODE === "artifact";
 const MOST_SYMPTOMS = 5;
@@ -139,6 +139,7 @@ export default function Report({ data, actions, days, setDays }) {
             </table>
           </>
         )}
+        <p className="caption">{REPORT_SOURCE}</p>
       </article>
     </section>
   );

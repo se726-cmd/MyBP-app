@@ -1,6 +1,6 @@
-import { Choices, Field, UrgentSymptom } from "./bits.jsx";
+import { Choices, Field, SymptomNotices } from "./bits.jsx";
 import Ingredients from "./Ingredients.jsx";
-import { asksIfSudden, EFFORT, PORTION, SALT, SEVERITY, SYMPTOMS, urgentNotice } from "../lib/bp.js";
+import { asksHeadache, EFFORT, notices, PORTION, SALT, SEVERITY, suddenOnes, SYMPTOMS } from "../lib/bp.js";
 import { loggedBefore, mealChoices, nameKey, savedMeal } from "../lib/meals.js";
 import { estimateText, probablyMore } from "../lib/nutrition.js";
 import { newestFirst, ofType } from "../lib/stats.js";
@@ -11,7 +11,7 @@ export const EMPTY = {
   time: { when: "now", date: "", time: "" },
   reading: { systolic: "", diastolic: "", pulse: "" },
   meal: { name: "", salt: "", portion: "usual", ingredients: [], keep: false },
-  symptom: { symptoms: [], other: "", severity: "", duration: "", durationUnit: "minutes", sudden: "" },
+  symptom: { symptoms: [], other: "", severity: "", duration: "", durationUnit: "minutes", sudden: "", suddenHeadache: "" },
   activity: { name: "", minutes: "", effort: "" },
 };
 
@@ -72,16 +72,23 @@ export function MealFields({ data, form, set, errors, withIngredients }) {
   );
 }
 
+const listed = (names) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+
 export function SymptomFields({ form, set, errors, situation }) {
+  const asked = suddenOnes(form.symptoms, situation).map((s) => s.toLowerCase());
   return (
     <>
       <Choices many legend="What did you feel?" name="symptom" value={form.symptoms} onChange={(symptoms) => set({ symptoms })}
         options={SYMPTOMS.map((s) => [s, s])} error={errors.symptoms} />
-      {asksIfSudden(form.symptoms, situation) && (
-        <Choices legend="Is the numbness or weakness new or sudden?" name="sudden" value={form.sudden} onChange={(sudden) => set({ sudden })} error={!form.sudden && errors.sudden}
+      {asked.length > 0 && (
+        <Choices legend={`Is the ${listed(asked)} new or sudden?`} name="sudden" value={form.sudden} onChange={(sudden) => set({ sudden })} error={!form.sudden && errors.sudden}
           options={[["yes", "Yes"], ["no", "No"]]} />
       )}
-      <UrgentSymptom notice={urgentNotice(form, situation)} />
+      {asksHeadache(form.symptoms, situation) && (
+        <Choices legend="Is the headache sudden and severe?" name="sudden-headache" value={form.suddenHeadache} onChange={(suddenHeadache) => set({ suddenHeadache })}
+          error={!form.suddenHeadache && errors.suddenHeadache} options={[["yes", "Yes"], ["no", "No"]]} />
+      )}
+      <SymptomNotices list={notices(form, situation)} />
       <Field id="other" label="Something else (optional)" maxLength={100} value={form.other} onChange={(e) => set({ other: e.target.value })} />
       <Choices legend="How strong was it?" name="severity" value={form.severity} onChange={(severity) => set({ severity })}
         options={SEVERITY.slice(1).map((label, i) => [String(i + 1), label])} error={errors.severity} />

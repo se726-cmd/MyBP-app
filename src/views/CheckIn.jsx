@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { ActivityFields, EMPTY, MealFields, ReadingFields, SymptomFields } from "../ui/Fields.jsx";
-import { Choices, Field, focusFirstError, newId, Notes, UrgentSymptom, VeryHigh, WhenField } from "../ui/bits.jsx";
-import { isVeryHigh, needsSudden, urgentNotice } from "../lib/bp.js";
+import { Choices, Field, focusFirstError, newId, LowReading, Notes, SymptomNotices, VeryHigh, WhenField } from "../ui/bits.jsx";
+import { isLow, isVeryHigh, notices, unanswered } from "../lib/bp.js";
 import { dayKey, formatTime, fromFields, startOfDay, timeKey } from "../lib/dates.js";
 import { savedMeal } from "../lib/meals.js";
 import { dosesOn, scheduleOn } from "../lib/medicines.js";
 import { bp, describe } from "../lib/report.js";
-import { recentVeryHigh } from "../lib/stats.js";
+import { situationNow } from "../lib/stats.js";
 import { checkActivity, checkMeal, checkReading, checkSymptom } from "../lib/validate.js";
 import { clearDraft, useDraft } from "../useDraft.js";
 
@@ -77,9 +77,11 @@ export default function CheckIn({ data, actions, setToast }) {
 
   const readings = [form.first, form.second].filter(filled)
     .map((r) => ({ systolic: Number(r.systolic), diastolic: Number(r.diastolic) }));
-  const veryHigh = readings.some((r) => r.diastolic >= 20 && r.systolic > r.diastolic && isVeryHigh(r, pregnant));
-  const situation = { pregnant, veryHigh: veryHigh || recentVeryHigh(data.entries, pregnant) };
-  const urgent = urgentNotice(form.symptom, situation);
+  const typed = readings.filter((r) => r.diastolic >= 20 && r.systolic >= 60 && r.systolic > r.diastolic);
+  const veryHigh = typed.some((r) => isVeryHigh(r, pregnant));
+  const low = typed.some(isLow);
+  const situation = situationNow(data, typed);
+  const shown = notices(form.symptom, situation);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -126,7 +128,7 @@ export default function CheckIn({ data, actions, setToast }) {
     }
     if (symptom.symptoms.length || symptom.other.trim() || symptom.severity) {
       const checked = checkSymptom({ ...symptom, ...form.felt, notes: "" }, now);
-      keep("symptom", { ...checked, errors: { ...checked.errors, ...needsSudden(symptom, situation) } });
+      keep("symptom", { ...checked, errors: { ...checked.errors, ...unanswered(symptom, situation) } });
     }
     if (activity.name.trim() || activity.minutes) keep("activity", checkActivity({ ...activity, ...form.did }, now));
     if (form.note.trim()) entries.push({ id: newId(), type: "note", at: now.toISOString(), notes: form.note.trim() });
@@ -141,7 +143,7 @@ export default function CheckIn({ data, actions, setToast }) {
     clearDraft(DRAFT);
     setForm(START);
     setConfirming(false);
-    setSaved({ entries, newMeal, veryHigh, urgent });
+    setSaved({ entries, newMeal, veryHigh, low, shown });
     window.scrollTo(0, 0);
   };
 
@@ -151,7 +153,8 @@ export default function CheckIn({ data, actions, setToast }) {
       <section className="page narrow">
         <h1>Check-in saved</h1>
         {saved.veryHigh && <VeryHigh pregnant={pregnant} />}
-        {!saved.veryHigh && <UrgentSymptom notice={saved.urgent} />}
+        {!saved.veryHigh && <SymptomNotices list={saved.shown} />}
+        {saved.low && !saved.veryHigh && !saved.shown.length && <LowReading />}
         <ul className="plain">
           {saved.entries.map((e) => {
             const { title, facts } = describe(e, { meals: data.meals, units: data.profile.units });
@@ -187,6 +190,7 @@ export default function CheckIn({ data, actions, setToast }) {
             </>
           )}
           {veryHigh && <VeryHigh pregnant={pregnant} />}
+          {low && !veryHigh && <LowReading />}
         </section>
 
         <section>

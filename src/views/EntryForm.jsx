@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ActivityFields, EMPTY, MealFields, ReadingFields, SymptomFields } from "../ui/Fields.jsx";
-import { Choices, Field, focusFirstError, newId, Notes, VeryHigh, WhenField } from "../ui/bits.jsx";
-import { isVeryHigh, needsSudden, SYMPTOMS } from "../lib/bp.js";
+import { Choices, Field, focusFirstError, newId, LowReading, Notes, VeryHigh, WhenField } from "../ui/bits.jsx";
+import { isLow, isVeryHigh, SYMPTOMS, unanswered } from "../lib/bp.js";
 import { dayKey, fromFields, timeKey } from "../lib/dates.js";
 import { savedMeal } from "../lib/meals.js";
-import { recentVeryHigh } from "../lib/stats.js";
+import { situationNow } from "../lib/stats.js";
 import { checkActivity, checkMeal, checkReading, checkSymptom, checkWeight, LB } from "../lib/validate.js";
 import { clearDraft, useDraft } from "../useDraft.js";
 
@@ -74,13 +74,14 @@ export default function EntryForm({ type, data, actions, editing, go, setToast }
   }
 
   const numbers = { systolic: Number(form.systolic), diastolic: Number(form.diastolic) };
-  const veryHigh = type === "reading" && numbers.diastolic >= 20 && numbers.systolic > numbers.diastolic && isVeryHigh(numbers, pregnant);
-  const situation = { pregnant, veryHigh: recentVeryHigh(data.entries, pregnant) };
+  const complete = type === "reading" && numbers.diastolic >= 20 && numbers.systolic >= 60 && numbers.systolic > numbers.diastolic;
+  const veryHigh = complete && isVeryHigh(numbers, pregnant);
+  const situation = situationNow(data);
 
   const submit = async (event) => {
     event.preventDefault();
     const { errors: missing, entry, unusual } = kind.check(form, new Date(), units);
-    const found = { ...missing, ...(type === "symptom" && !editing && needsSudden(form, situation)) };
+    const found = { ...missing, ...(type === "symptom" && !editing && unanswered(form, situation)) };
     setErrors(found);
     if (Object.keys(found).length) return focusFirstError();
     if (unusual && !confirming) return setConfirming(true);
@@ -117,6 +118,7 @@ export default function EntryForm({ type, data, actions, editing, go, setToast }
           </>
         )}
         {veryHigh && <VeryHigh pregnant={pregnant} />}
+        {complete && !veryHigh && isLow(numbers) && <LowReading />}
         <WhenField form={form} set={set} error={errors.when} />
         <Notes label={type === "note" ? "Note" : undefined} value={form.notes} onChange={(notes) => set({ notes })} />
         {errors.notes && <p className="error">{errors.notes}</p>}

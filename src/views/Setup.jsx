@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DataTools from "../ui/DataTools.jsx";
 import Ingredients from "../ui/Ingredients.jsx";
-import { Choices, Field, focusFirstError, newId } from "../ui/bits.jsx";
+import { Choices, Field, focusFirstError, newId, TestLimits } from "../ui/bits.jsx";
 import { dayKey } from "../lib/dates.js";
 import { savedMeal } from "../lib/meals.js";
 import { changeSchedule } from "../lib/medicines.js";
@@ -165,6 +165,7 @@ export default function Setup({ data, actions, setToast, setFocus, focus, go }) 
     <section className="page narrow setup">
       <h1>Setup</h1>
       <p className="lead">Do this once, and your daily check-in takes a few taps. Everything here is optional.</p>
+      {data.entries.length === 0 && <p className="notice before"><span><TestLimits /></span></p>}
 
       <h2>My medicine</h2>
       <p>Use the times your doctor gave you.</p>
