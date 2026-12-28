@@ -196,6 +196,15 @@ input:not([type="radio"], [type="checkbox"]), select, textarea {
   border: 1.5px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit;
 }
 input.big { font-size: 1.9rem; font-weight: 700; padding: 8px 12px; }
+.number-box { margin-top: 6px; border: 1.5px solid var(--field-line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+.number-box:focus-within { outline: 3px solid var(--diastolic); outline-offset: 2px; }
+.number-box input.big { margin: 0; border: 0; border-radius: 0; padding: 2px 4px; text-align: center; outline: none; font-variant-numeric: tabular-nums; }
+.number-box button {
+  display: flex; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: var(--panel); color: var(--accent);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.number-box svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.number-box.invalid { border-color: var(--systolic); }
 [aria-invalid="true"] { border-color: var(--systolic) !important; }
 .error { color: var(--systolic); font-weight: 600; font-size: 0.94rem; margin-top: 6px; }
 .choices { border: 0; }

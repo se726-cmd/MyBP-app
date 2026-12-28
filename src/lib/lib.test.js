@@ -10,6 +10,7 @@ import { buildReport, reportText, toCsv } from "./report.js";
 import { mealDays, mostLogged, symptomDays } from "./rows.js";
 import { makeSample } from "./sample.js";
 import { average, inPeriod, nearestReading, situationNow, weekAgainstUsual } from "./stats.js";
+import { step } from "../ui/NumberBox.jsx";
 import { clean, createLocalStore, EMPTY, KEY } from "./store.js";
 import { ageOn, checkActivity, checkMeal, checkProfile, checkReading, checkSymptom, checkWeight, isEntry, isMeal, isMedicine, isProfile, isWholeReading, showHeight, showWeight } from "./validate.js";
 
@@ -89,6 +90,12 @@ describe("messages while typing a reading", () => {
   });
   it.each([["12", "80"], ["120", "8"], ["5", "35"], ["120", ""]])("ignores half-typed %s/%s", (systolic, diastolic) =>
     expect(isWholeReading({ systolic, diastolic })).toBe(false));
+});
+
+describe("up and down buttons", () => {
+  const limits = { start: 120, min: 40, max: 300 };
+  it.each([["", 1, "120"], ["", -1, "120"], ["120", 1, "121"], ["133", -1, "132"], ["300", 1, "300"], ["40", -1, "40"], ["x", 1, "120"]])(
+    "%s and %i gives %s", (value, by, next) => expect(step(value, by, limits)).toBe(next));
 });
 
 describe("averages and periods", () => {

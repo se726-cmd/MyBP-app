@@ -1,5 +1,6 @@
 import { Choices, Field, SymptomNotices } from "./bits.jsx";
 import Ingredients from "./Ingredients.jsx";
+import NumberBox from "./NumberBox.jsx";
 import { asksHeadache, EFFORT, notices, PORTION, SALT, SEVERITY, suddenOnes, SYMPTOMS } from "../lib/bp.js";
 import { loggedBefore, mealChoices, nameKey, savedMeal } from "../lib/meals.js";
 import { estimateText, probablyMore } from "../lib/nutrition.js";
@@ -15,16 +16,25 @@ export const EMPTY = {
   activity: { name: "", minutes: "", effort: "" },
 };
 
-export function ReadingFields({ prefix = "", form, set, errors, autoFocus }) {
-  const input = (name) => ({
-    id: `${prefix}${name}`, value: form[name], error: errors[name], inputMode: "numeric", maxLength: 3, className: "big",
-    onChange: (e) => set({ [name]: e.target.value }),
-  });
+// Where the up and down buttons begin in an empty box, and the limits for saving.
+const NUMBERS = [
+  ["systolic", "Top", "Systolic", { start: 120, min: 40, max: 300 }],
+  ["diastolic", "Bottom", "Diastolic", { start: 80, min: 20, max: 200 }],
+  ["pulse", "Pulse", "Optional", { start: 70, min: 20, max: 250 }],
+];
+
+export function ReadingFields({ prefix = "", form, set, errors }) {
   return (
     <div className="row three">
-      <Field label="Top" hint="Systolic" autoFocus={autoFocus} {...input("systolic")} />
-      <Field label="Bottom" hint="Diastolic" {...input("diastolic")} />
-      <Field label="Pulse" hint="Optional" {...input("pulse")} />
+      {NUMBERS.map(([name, label, hint, limits]) => {
+        const id = `${prefix}${name}`;
+        return (
+          <Field key={name} id={id} label={label} hint={hint} error={errors[name]}>
+            <NumberBox id={id} name={label} limits={limits} value={form[name]} onChange={(value) => set({ [name]: value })}
+              invalid={Boolean(errors[name])} describedBy={errors[name] ? `${id}-hint ${id}-error` : `${id}-hint`} />
+          </Field>
+        );
+      })}
     </div>
   );
 }
