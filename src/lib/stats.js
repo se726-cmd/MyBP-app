@@ -1,4 +1,4 @@
-import { atOrAbove } from "./bp.js";
+import { atOrAbove, isVeryHigh } from "./bp.js";
 import { DAY, dayKey, startOfDay } from "./dates.js";
 
 export const ofType = (entries, type) => entries.filter((e) => e.type === type);
@@ -73,4 +73,10 @@ export function nearestReading(symptom, readings) {
     if (Math.abs(gap) <= DAY && (!best || Math.abs(gap) < Math.abs(best.gap))) best = { reading, gap };
   }
   return best;
+}
+
+// Was the latest reading very high, and taken in the last 24 hours?
+export function recentVeryHigh(entries, pregnant, now = new Date()) {
+  const latest = newestFirst(readingsOf(entries))[0];
+  return Boolean(latest) && now - new Date(latest.at) < DAY && isVeryHigh(latest, pregnant);
 }

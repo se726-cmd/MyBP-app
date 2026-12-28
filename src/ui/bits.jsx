@@ -89,12 +89,14 @@ export function VeryHigh({ pregnant }) {
   );
 }
 
-export function UrgentSymptom() {
+export function UrgentSymptom({ notice }) {
+  if (!notice) return null;
   return (
     <div className="emergency" role="alert">
       <p>
-        <strong>This symptom can be an emergency.</strong> If it is new, sudden or severe, or your blood
-        pressure is very high, call 911 or your local emergency number now. Don’t stop to record it first.
+        {notice === "now"
+          ? <><strong>This can be an emergency. Call 911 or your local emergency number now.</strong> Don’t stop to record it first.</>
+          : <><strong>This symptom can be an emergency.</strong> If it is new, sudden or severe, or your blood pressure is very high, call 911 or your local emergency number now. Don’t stop to record it first.</>}
       </p>
     </div>
   );

@@ -23,11 +23,29 @@ export const SYMPTOMS = [
   "Change in vision", "Difficulty speaking",
 ];
 
-export const URGENT_SYMPTOMS = [
-  "Chest pain", "Shortness of breath", "Back pain", "Numbness", "Weakness",
-  "Change in vision", "Difficulty speaking",
-];
-export const URGENT_IN_PREGNANCY = [...URGENT_SYMPTOMS, "Headache", "Abdominal pain", "Swelling"];
+// The American Heart Association lists all of these as reasons to call 911 when blood
+// pressure is also very high, and adds the pregnancy ones when pregnant. When to show a
+// notice without a very high reading is this app's own choice. A clinician should review
+// it before real patients use the app.
+const ALWAYS = ["Chest pain", "Shortness of breath", "Change in vision", "Difficulty speaking"];
+const IF_SUDDEN = ["Numbness", "Weakness"];
+const WITH_VERY_HIGH = [...ALWAYS, ...IF_SUDDEN, "Back pain"];
+const IN_PREGNANCY = [...WITH_VERY_HIGH, "Headache", "Abdominal pain", "Swelling"];
+
+export const asksIfSudden = (symptoms, { pregnant = false, veryHigh = false } = {}) =>
+  !pregnant && !veryHigh && symptoms.some((s) => IF_SUDDEN.includes(s));
+
+export const needsSudden = (symptom, situation) =>
+  asksIfSudden(symptom.symptoms, situation) && !symptom.sudden && { sudden: "Choose Yes or No." };
+
+// Which notice to show: "now" (call now), "check" (call if new, sudden or severe), or null.
+// `sudden` is the answer to "Is this new or sudden?": "yes", "no", or "" when not answered.
+export function urgentNotice({ symptoms, sudden = "" }, { pregnant = false, veryHigh = false } = {}) {
+  const any = (list) => symptoms.some((s) => list.includes(s));
+  if (veryHigh && any(pregnant ? IN_PREGNANCY : WITH_VERY_HIGH)) return "now";
+  if (sudden === "yes" && any(IF_SUDDEN)) return "now";
+  return any(pregnant ? IN_PREGNANCY : ALWAYS) ? "check" : null;
+}
 
 export const SEVERITY = ["", "Very mild", "Mild", "Moderate", "Strong", "Severe"];
 export const SALT = [["low", "Low"], ["regular", "Regular"], ["high", "High"], ["", "Not sure"]];

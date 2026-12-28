@@ -1,8 +1,8 @@
-import { Choices, Field } from "./bits.jsx";
+import { Choices, Field, UrgentSymptom } from "./bits.jsx";
 import Ingredients from "./Ingredients.jsx";
-import { EFFORT, PORTION, SALT, SEVERITY, SYMPTOMS } from "../lib/bp.js";
+import { asksIfSudden, EFFORT, PORTION, SALT, SEVERITY, SYMPTOMS, urgentNotice } from "../lib/bp.js";
 import { loggedBefore, mealChoices, nameKey, savedMeal } from "../lib/meals.js";
-import { estimateText } from "../lib/nutrition.js";
+import { estimateText, probablyMore } from "../lib/nutrition.js";
 import { newestFirst, ofType } from "../lib/stats.js";
 
 // The questions for each kind of entry. Daily check-in and the edit pages share them.
@@ -11,7 +11,7 @@ export const EMPTY = {
   time: { when: "now", date: "", time: "" },
   reading: { systolic: "", diastolic: "", pulse: "" },
   meal: { name: "", salt: "", portion: "usual", ingredients: [], keep: false },
-  symptom: { symptoms: [], other: "", severity: "", duration: "", durationUnit: "minutes" },
+  symptom: { symptoms: [], other: "", severity: "", duration: "", durationUnit: "minutes", sudden: "" },
   activity: { name: "", minutes: "", effort: "" },
 };
 
@@ -63,18 +63,25 @@ export function MealFields({ data, form, set, errors, withIngredients }) {
       {withIngredients && <Ingredients value={form.ingredients} onChange={(list) => set({ ingredients: list })} />}
       {typed && estimate && (
         <p className="estimate">
-          {estimate}. This is a rough estimate from its ingredients. Salt added while cooking counts only if it’s on the ingredient list.
+          {probablyMore(ingredients, form.salt)
+            ? <>{estimate} from the ingredients. <strong>You marked this meal High, so the real sodium is probably higher.</strong> If you know how much salt went in, add it as an ingredient.</>
+            : <>{estimate}. This is a rough estimate from its ingredients. Salt added while cooking counts only if it’s on the ingredient list.</>}
         </p>
       )}
     </>
   );
 }
 
-export function SymptomFields({ form, set, errors }) {
+export function SymptomFields({ form, set, errors, situation }) {
   return (
     <>
       <Choices many legend="What did you feel?" name="symptom" value={form.symptoms} onChange={(symptoms) => set({ symptoms })}
         options={SYMPTOMS.map((s) => [s, s])} error={errors.symptoms} />
+      {asksIfSudden(form.symptoms, situation) && (
+        <Choices legend="Is the numbness or weakness new or sudden?" name="sudden" value={form.sudden} onChange={(sudden) => set({ sudden })} error={errors.sudden}
+          options={[["yes", "Yes"], ["no", "No"]]} />
+      )}
+      <UrgentSymptom notice={urgentNotice(form, situation)} />
       <Field id="other" label="Something else (optional)" maxLength={100} value={form.other} onChange={(e) => set({ other: e.target.value })} />
       <Choices legend="How strong was it?" name="severity" value={form.severity} onChange={(severity) => set({ severity })}
         options={SEVERITY.slice(1).map((label, i) => [String(i + 1), label])} error={errors.severity} />

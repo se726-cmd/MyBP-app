@@ -2,11 +2,11 @@ import Chart from "../ui/Chart.jsx";
 import Monitor from "../ui/Monitor.jsx";
 import Patterns from "../ui/Patterns.jsx";
 import { Choices, PeriodPicker, VeryHigh } from "../ui/bits.jsx";
-import { atOrAbove, isVeryHigh, REFERENCE } from "../lib/bp.js";
-import { DAY, dayKey } from "../lib/dates.js";
+import { atOrAbove, REFERENCE } from "../lib/bp.js";
+import { dayKey } from "../lib/dates.js";
 import { dosesOn } from "../lib/medicines.js";
 import { bp, count, periodName } from "../lib/report.js";
-import { average, inPeriod, newestFirst, readingsOf, weekAgainstUsual } from "../lib/stats.js";
+import { average, inPeriod, newestFirst, readingsOf, recentVeryHigh, weekAgainstUsual } from "../lib/stats.js";
 
 const EXTRAS = [["weight", "Weight"], ["medicine", "Medicine"], ["meal", "Meals"], ["symptom", "Symptoms"], ["activity", "Activity"]];
 
@@ -18,7 +18,7 @@ export default function Home({ data, actions, days, setDays, focus, setFocus, go
   const latest = newestFirst(readings)[0];
   const usual = weekAgainstUsual(readings);
   const hasSample = Boolean(profile.sample) || [...entries, ...medicines, ...data.meals].some((x) => x.sample);
-  const alarm = latest && now - new Date(latest.at) < DAY && isVeryHigh(latest, profile.pregnant);
+  const alarm = recentVeryHigh(entries, profile.pregnant);
   const done = new Set(entries.map((e) => e.id));
   const due = dosesOn(medicines, dayKey(now)).filter((d) => !done.has(d.id)).length;
 

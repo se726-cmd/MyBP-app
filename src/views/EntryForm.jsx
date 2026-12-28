@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { ActivityFields, EMPTY, MealFields, ReadingFields, SymptomFields } from "../ui/Fields.jsx";
-import { Choices, Field, focusFirstError, newId, Notes, UrgentSymptom, VeryHigh, WhenField } from "../ui/bits.jsx";
-import { isVeryHigh, SYMPTOMS, URGENT_IN_PREGNANCY, URGENT_SYMPTOMS } from "../lib/bp.js";
+import { Choices, Field, focusFirstError, newId, Notes, VeryHigh, WhenField } from "../ui/bits.jsx";
+import { isVeryHigh, needsSudden, SYMPTOMS } from "../lib/bp.js";
 import { dayKey, fromFields, timeKey } from "../lib/dates.js";
 import { savedMeal } from "../lib/meals.js";
+import { recentVeryHigh } from "../lib/stats.js";
 import { checkActivity, checkMeal, checkReading, checkSymptom, checkWeight, LB } from "../lib/validate.js";
 import { clearDraft, useDraft } from "../useDraft.js";
 
@@ -74,13 +75,14 @@ export default function EntryForm({ type, data, actions, editing, go, setToast }
 
   const numbers = { systolic: Number(form.systolic), diastolic: Number(form.diastolic) };
   const veryHigh = type === "reading" && numbers.diastolic >= 20 && numbers.systolic > numbers.diastolic && isVeryHigh(numbers, pregnant);
-  const urgent = type === "symptom" && form.symptoms.some((s) => (pregnant ? URGENT_IN_PREGNANCY : URGENT_SYMPTOMS).includes(s));
+  const situation = { pregnant, veryHigh: recentVeryHigh(data.entries, pregnant) };
 
   const submit = async (event) => {
     event.preventDefault();
-    const { errors: found, entry, unusual } = kind.check(form, new Date(), units);
+    const { errors: missing, entry, unusual } = kind.check(form, new Date(), units);
+    const found = { ...missing, ...(type === "symptom" && !editing && needsSudden(form, situation)) };
     setErrors(found);
-    if (!entry) return focusFirstError();
+    if (Object.keys(found).length) return focusFirstError();
     if (unusual && !confirming) return setConfirming(true);
     // Keep the original seconds when the time was not changed. `sample` is
     // dropped on purpose: an edited sample is now the person's own entry.
@@ -102,7 +104,7 @@ export default function EntryForm({ type, data, actions, editing, go, setToast }
       <form onSubmit={submit} noValidate>
         {type === "reading" && <ReadingFields {...shared} />}
         {type === "meal" && <MealFields {...shared} withIngredients />}
-        {type === "symptom" && <SymptomFields {...shared} />}
+        {type === "symptom" && <SymptomFields {...shared} situation={situation} />}
         {type === "activity" && <ActivityFields {...shared} />}
         {type === "weight" && (
           <Field id="weight" label={`Weight in ${units === "imperial" ? "pounds" : "kilograms"}`} inputMode="decimal" maxLength={6} className="big"
@@ -115,7 +117,6 @@ export default function EntryForm({ type, data, actions, editing, go, setToast }
           </>
         )}
         {veryHigh && <VeryHigh pregnant={pregnant} />}
-        {urgent && <UrgentSymptom />}
         <WhenField form={form} set={set} error={errors.when} />
         <Notes label={type === "note" ? "Note" : undefined} value={form.notes} onChange={(notes) => set({ notes })} />
         {errors.notes && <p className="error">{errors.notes}</p>}

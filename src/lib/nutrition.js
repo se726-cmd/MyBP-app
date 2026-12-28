@@ -51,3 +51,9 @@ export function estimateText(ingredients, portion) {
   const missing = e.unknown.length ? `, not counting ${e.unknown.join(", ")}` : "";
   return `About ${roughly(e.sodium)} sodium and ${roughly(e.potassium)} potassium${missing}`;
 }
+
+// "High" doesn't say how much salt was added, so it never changes the number. It
+// only means the number is probably too low, unless salt is already an ingredient.
+const SALT_ID = "02047";
+export const probablyMore = (ingredients, salt) =>
+  salt === "high" && Boolean(estimate(ingredients)) && !ingredients.some((i) => i.food === SALT_ID);

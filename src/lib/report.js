@@ -2,7 +2,7 @@ import { EFFORT, labelOf, PORTION, REFERENCE, SALT, SEVERITY } from "./bp.js";
 import { dayKey, formatDate, formatGap, formatTime } from "./dates.js";
 import { ingredientsOf } from "./meals.js";
 import { doseSummary } from "./medicines.js";
-import { estimate, estimateText } from "./nutrition.js";
+import { estimate, estimateText, probablyMore } from "./nutrition.js";
 import { findPatterns, PATTERN_CAUTION, patternDetail, patternTitle } from "./patterns.js";
 import { average, byTimeOfDay, countAtOrAbove, highest, inPeriod, lowest, nearestReading, newestFirst, ofType, readingsOf, symptomsOf } from "./stats.js";
 import { ageOn, showHeight, showWeight } from "./validate.js";
@@ -27,6 +27,9 @@ const showTime = (hhmm) => formatTime(`2000-01-01T${hhmm}`);
 export const scheduleText = (times) => (times.length ? times.map(showTime).join(" and ") : "as needed");
 
 // The name and small print for any entry, used by History and the spreadsheet.
+const mealEstimate = (ingredients, { portion, salt }) =>
+  estimateText(ingredients, portion) + (probablyMore(ingredients, salt) ? " from the ingredients, and probably more sodium" : "");
+
 export function describe(entry, { meals = [], units = "metric" } = {}) {
   const parts = {
     reading: () => [bp(entry), [entry.pulse && `Pulse ${entry.pulse}`, entry.context]],
@@ -37,7 +40,7 @@ export function describe(entry, { meals = [], units = "metric" } = {}) {
     meal: () => [entry.name, [
       entry.salt && `${labelOf(SALT, entry.salt)} salt`,
       entry.portion && `${labelOf(PORTION, entry.portion)} portion`,
-      estimateText(ingredientsOf(entry, meals), entry.portion),
+      mealEstimate(ingredientsOf(entry, meals), entry),
     ]],
     activity: () => [entry.name, [entry.minutes && `${entry.minutes} min`, entry.effort && `${labelOf(EFFORT, entry.effort)} effort`]],
     symptom: () => [entry.symptoms.join(", "), [SEVERITY[entry.severity], lasted(entry) && `lasted ${lasted(entry)}`]],

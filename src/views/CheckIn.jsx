@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { ActivityFields, EMPTY, MealFields, ReadingFields, SymptomFields } from "../ui/Fields.jsx";
 import { Choices, Field, focusFirstError, newId, Notes, UrgentSymptom, VeryHigh, WhenField } from "../ui/bits.jsx";
-import { isVeryHigh, URGENT_IN_PREGNANCY, URGENT_SYMPTOMS } from "../lib/bp.js";
+import { isVeryHigh, needsSudden, urgentNotice } from "../lib/bp.js";
 import { dayKey, formatTime, fromFields, startOfDay, timeKey } from "../lib/dates.js";
 import { savedMeal } from "../lib/meals.js";
 import { dosesOn, scheduleOn } from "../lib/medicines.js";
 import { bp, describe } from "../lib/report.js";
+import { recentVeryHigh } from "../lib/stats.js";
 import { checkActivity, checkMeal, checkReading, checkSymptom } from "../lib/validate.js";
 import { clearDraft, useDraft } from "../useDraft.js";
 
@@ -77,7 +78,8 @@ export default function CheckIn({ data, actions, setToast }) {
   const readings = [form.first, form.second].filter(filled)
     .map((r) => ({ systolic: Number(r.systolic), diastolic: Number(r.diastolic) }));
   const veryHigh = readings.some((r) => r.diastolic >= 20 && r.systolic > r.diastolic && isVeryHigh(r, pregnant));
-  const urgent = form.symptom.symptoms.some((s) => (pregnant ? URGENT_IN_PREGNANCY : URGENT_SYMPTOMS).includes(s));
+  const situation = { pregnant, veryHigh: veryHigh || recentVeryHigh(data.entries, pregnant) };
+  const urgent = urgentNotice(form.symptom, situation);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -122,7 +124,10 @@ export default function CheckIn({ data, actions, setToast }) {
       const entry = keep("meal", checkMeal({ ...meal, ...form.ate, ingredients: known?.ingredients ?? [] }, now));
       if (entry && meal.keep && !known) newMeal = { id: newId(), name: entry.name, ingredients: [] };
     }
-    if (symptom.symptoms.length || symptom.other.trim() || symptom.severity) keep("symptom", checkSymptom({ ...symptom, ...form.felt, notes: "" }, now));
+    if (symptom.symptoms.length || symptom.other.trim() || symptom.severity) {
+      const checked = checkSymptom({ ...symptom, ...form.felt, notes: "" }, now);
+      keep("symptom", { ...checked, errors: { ...checked.errors, ...needsSudden(symptom, situation) } });
+    }
     if (activity.name.trim() || activity.minutes) keep("activity", checkActivity({ ...activity, ...form.did }, now));
     if (form.note.trim()) entries.push({ id: newId(), type: "note", at: now.toISOString(), notes: form.note.trim() });
 
@@ -146,7 +151,7 @@ export default function CheckIn({ data, actions, setToast }) {
       <section className="page narrow">
         <h1>Check-in saved</h1>
         {saved.veryHigh && <VeryHigh pregnant={pregnant} />}
-        {saved.urgent && !saved.veryHigh && <UrgentSymptom />}
+        {!saved.veryHigh && <UrgentSymptom notice={saved.urgent} />}
         <ul className="plain">
           {saved.entries.map((e) => {
             const { title, facts } = describe(e, { meals: data.meals, units: data.profile.units });
@@ -202,9 +207,8 @@ export default function CheckIn({ data, actions, setToast }) {
 
         <details open={Boolean(errors.symptom) || undefined}>
           <summary>Symptoms <small>Optional</small></summary>
-          <SymptomFields form={form.symptom} set={set("symptom")} errors={errors.symptom ?? {}} />
+          <SymptomFields form={form.symptom} set={set("symptom")} errors={errors.symptom ?? {}} situation={situation} />
           <WhenField name="felt" legend="When did it start?" form={form.felt} set={set("felt")} error={errors.symptom?.when} />
-          {urgent && <UrgentSymptom />}
         </details>
         <details open={Boolean(errors.activity) || undefined}>
           <summary>Activity <small>Optional</small></summary>

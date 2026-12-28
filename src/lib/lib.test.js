@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { atOrAbove, isVeryHigh } from "./bp.js";
+import { asksIfSudden, atOrAbove, isVeryHigh, urgentNotice } from "./bp.js";
 import { dayKey, formatGap } from "./dates.js";
 import { FOODS } from "./foods.js";
 import { mealChoices } from "./meals.js";
 import { changeSchedule, doseId, dosesOn, doseSummary } from "./medicines.js";
-import { estimate, estimateText, findFoods, roughly } from "./nutrition.js";
+import { estimate, estimateText, findFoods, probablyMore, roughly } from "./nutrition.js";
 import { findPatterns, patternDetail } from "./patterns.js";
 import { buildReport, reportText, toCsv } from "./report.js";
 import { mealDays, mostLogged, symptomDays } from "./rows.js";
 import { makeSample } from "./sample.js";
-import { average, inPeriod, nearestReading, weekAgainstUsual } from "./stats.js";
+import { average, inPeriod, nearestReading, recentVeryHigh, weekAgainstUsual } from "./stats.js";
 import { clean, createLocalStore, EMPTY, KEY } from "./store.js";
 import { ageOn, checkActivity, checkMeal, checkProfile, checkReading, checkSymptom, checkWeight, isEntry, isMeal, isMedicine, isProfile, showHeight, showWeight } from "./validate.js";
 
@@ -34,6 +34,30 @@ describe("levels", () => {
     [180, 120, false, false], [181, 80, false, true], [130, 121, false, true],
     [159, 109, true, false], [160, 80, true, true], [120, 110, true, true], [165, 100, false, false],
   ])("%i/%i, pregnant %s", (systolic, diastolic, pregnant, is) => expect(isVeryHigh({ systolic, diastolic }, pregnant)).toBe(is));
+});
+
+describe("emergency symptom notice", () => {
+  const notice = (symptom, sudden, situation) => urgentNotice({ symptoms: [symptom], sudden }, situation);
+  it.each(["Chest pain", "Shortness of breath", "Change in vision", "Difficulty speaking"])("always shows for %s", (s) => expect(notice(s)).toBe("check"));
+  it.each(["Numbness", "Weakness"])("asks about %s first", (s) => {
+    expect(asksIfSudden([s])).toBe(true);
+    expect([notice(s), notice(s, "no"), notice(s, "yes")]).toEqual([null, null, "now"]);
+  });
+  it("shows for back pain only with a very high reading", () => {
+    expect(notice("Back pain")).toBe(null);
+    expect(notice("Back pain", "", { veryHigh: true })).toBe("now");
+    expect(notice("Headache", "", { veryHigh: true })).toBe(null);
+  });
+  it("shows every listed symptom in pregnancy without asking", () => {
+    for (const s of ["Back pain", "Numbness", "Headache", "Swelling"]) expect(notice(s, "no", { pregnant: true })).toBe("check");
+    expect(asksIfSudden(["Numbness"], { pregnant: true })).toBe(false);
+  });
+  it("uses the latest reading only for a day", () => {
+    const list = [reading(on(20, 9), 190, 100)];
+    expect(recentVeryHigh(list, false, now)).toBe(true);
+    expect(recentVeryHigh(list, false, on(21, 10))).toBe(false);
+    expect(recentVeryHigh([...list, reading(on(20, 10), 130)], false, now)).toBe(false);
+  });
 });
 
 describe("averages and periods", () => {
@@ -180,6 +204,11 @@ describe("food estimates", () => {
     expect(Math.round(estimate(list).sodium)).toBe(583);
     expect(Math.round(estimate(list).potassium)).toBe(423);
     expect(Math.round(estimate(list, "large").sodium)).toBe(874);
+  });
+  it("says a High meal probably has more sodium, unless salt is counted", () => {
+    const egg = { food: "01129", name: "Egg", amount: 1 };
+    expect(probablyMore([egg], "high")).toBe(true);
+    expect([probablyMore([egg], "low"), probablyMore([egg], ""), probablyMore([], "high"), probablyMore([egg, { food: "02047", name: "Salt", amount: 1 }], "high")]).toEqual([false, false, false, false]);
   });
   it("names what it could not count", () => {
     expect(estimate([{ food: null, name: "Secret sauce", amount: 1 }])).toBeNull();
