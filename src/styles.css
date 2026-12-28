@@ -126,7 +126,7 @@ form .notice { padding: 14px 16px; border-radius: 10px; }
 .chart .mark { fill: var(--ink); stroke: none; }
 .chart .gap { fill: var(--bg); stroke: none; }
 .mark { fill: var(--ink); }
-.chart .mark.ringed { stroke: var(--bg); stroke-width: 1.5; }
+.chart .mark.ringed { stroke: var(--bg); stroke-width: 3; paint-order: stroke; }
 .mark.unsure, .chart .mark.unsure { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
 .chart .count { fill: var(--bg); font-size: 12px; font-weight: 700; }
 .row-label { position: absolute; display: flex; align-items: center; gap: 10px; }
@@ -141,6 +141,7 @@ form .notice { padding: 14px 16px; border-radius: 10px; }
 }
 .row-menu::backdrop { background: rgb(20 8 11 / 0.45); }
 .row-menu > div { padding: 12px 20px 18px; }
+.row-menu h3 { margin: 0; }
 .row-menu-head { display: flex; align-items: center; justify-content: space-between; }
 .row-menu li { border-bottom: 1px solid var(--line); }
 .row-menu li button { width: 100%; justify-content: start; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-weight: 400; }

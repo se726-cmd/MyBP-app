@@ -10,7 +10,7 @@ import RowMenu from "./RowMenu.jsx";
 
 const M = { top: 18, right: 78, left: 40 };
 const ROW = 34;
-const MENU_ROW = 70;
+const MENU_ROW = 62;
 const ROWS = {
   medicine: { label: "Medicine", other: "not taken", isOther: (e) => !e.taken },
   meal: { menu: "Show on the meals line", overview: "Salt level", all: "See all meals" },
@@ -24,7 +24,7 @@ function Mark({ x, y, r, other }) {
   return <><circle className="gap" cx={x} cy={y} r="7" /><path className="mark other" d={cross} /></>;
 }
 
-const SALT_SIZE = { low: 0.6, regular: 1, high: 1.55, "": 1 };
+const SALT_SIZE = { low: 0.65, regular: 1, high: 1.6, "": 1 };
 const SaltDot = ({ x, y, r, salt }) => (
   <circle className={salt ? "mark ringed" : "mark unsure"} cx={x} cy={y} r={r * SALT_SIZE[salt]} />
 );
@@ -109,6 +109,8 @@ export default function Chart({ data, days, extras, focus = NO_FOCUS, setFocus }
     meal: () => mostLogged(ofType(data.entries, "meal").map((m) => m.name), data.meals.map((m) => m.name)),
     symptom: () => mostLogged(ofType(data.entries, "symptom").flatMap((e) => e.symptoms)),
   };
+
+  const eventDot = Math.max(dot, 4); // meals and symptoms are sparser, so they can stay larger
 
   const lines = [["Home reference", REFERENCE], ...(goal && bp(goal) !== bp(REFERENCE) ? [["Doctor’s goal", goal]] : [])];
   const values = [...bpDays.flatMap((d) => [d.systolic, d.diastolic]), ...lines.flatMap(([, l]) => [l.systolic, l.diastolic])];
@@ -209,8 +211,8 @@ export default function Chart({ data, days, extras, focus = NO_FOCUS, setFocus }
                   <g key={type}>
                     <line className="grid" x1={M.left} x2={right} y1={cy} y2={cy} />
                     {type === "meal"
-                      ? meals.map((d) => <SaltDot key={d.day} x={xOfDay(d.day)} y={cy} r={dot} salt={focus.meal ? "regular" : d.salt} />)
-                      : symptoms.map((d) => <CountDot key={d.day} x={xOfDay(d.day)} y={cy} r={dot} count={d.count} />)}
+                      ? meals.map((d) => <SaltDot key={d.day} x={xOfDay(d.day)} y={cy} r={eventDot} salt={focus.meal ? "regular" : d.salt} />)
+                      : symptoms.map((d) => <CountDot key={d.day} x={xOfDay(d.day)} y={cy} r={eventDot} count={d.count} />)}
                   </g>
                 );
               }
@@ -231,7 +233,7 @@ export default function Chart({ data, days, extras, focus = NO_FOCUS, setFocus }
           const label = focus[type] ?? ROWS[type].overview;
           const none = !(type === "meal" ? meals : symptoms).length;
           return (
-            <div key={type} className="row-label" style={{ top: rowY[type] - 56, left: M.left }} onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}>
+            <div key={type} className="row-label" style={{ top: rowY[type] - 52, left: M.left }} onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}>
               <button type="button" aria-haspopup="dialog" aria-label={`${ROWS[type].menu}: ${label}`} onClick={() => { setActive(null); setMenu(type); }}>
                 <span>{label}</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg>
               </button>
