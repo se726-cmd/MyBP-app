@@ -5,7 +5,7 @@ import { FOODS } from "./foods.js";
 import { mealChoices } from "./meals.js";
 import { changeSchedule, doseId, dosesOn, doseSummary } from "./medicines.js";
 import { estimate, estimateText, findFoods, roughly } from "./nutrition.js";
-import { findPatterns } from "./patterns.js";
+import { findPatterns, patternDetail } from "./patterns.js";
 import { buildReport, reportText, toCsv } from "./report.js";
 import { mealDays, mostLogged, symptomDays } from "./rows.js";
 import { makeSample } from "./sample.js";
@@ -94,6 +94,28 @@ describe("possible patterns", () => {
     const doubled = list.concat(list.filter((e) => e.type === "reading").map((r) => ({ ...r, id: `${r.id}b`, at: new Date(Date.parse(r.at) + 60_000).toISOString() })));
     expect(findPatterns(doubled).found).toEqual([]);
   });
+  // One morning reading a day in February and March, and two meals a day.
+  const mornings = (saltyOn, extra, { meals = 2, count = 28 } = {}) =>
+    Array.from({ length: count }, (_, i) => i - 8).flatMap((d) => {
+      const after = [1, 2, 3].filter((back) => saltyOn.includes(d - back)).length >= 2;
+      return [
+        reading(on(d, 7), 126 + (Math.abs(d) % 3) + (after ? extra : 0)),
+        ...(saltyOn.includes(d) ? [meal(on(d, 12), "Lunch", { salt: "high" })]
+          : Array.from({ length: meals }, (_, i) => meal(on(d, 12 + i * 6), `Meal ${i}`))),
+      ];
+    });
+  const saltyDays = (list) => findPatterns(list).found.filter((p) => p.kind === "salty-days");
+  it("finds higher mornings after salty days, from separate stretches", () => {
+    const [p] = saltyDays(mornings([-4, -3, 4, 5, 12, 13], 9));
+    expect(p).toMatchObject({ direction: "higher", count: 6, agree: 6 });
+    expect(patternDetail(p)).toContain("6 of 6 mornings");
+  });
+  it("needs two stretches, enough meals logged, and a higher result", () => {
+    expect(saltyDays(mornings([4, 5, 6, 7, 8, 9], 12))).toEqual([]);
+    expect(saltyDays(mornings([-4, -3, 4, 5, 12, 13], 9, { meals: 1 }))).toEqual([]);
+    expect(saltyDays(mornings([-4, -3, 4, 5, 12, 13], -12))).toEqual([]);
+    expect(saltyDays(mornings([-4, -3, 4, 5, 12, 13], 2))).toEqual([]);
+  });
   it("never shows lower readings after missed medicine", () => {
     const missed = (extra) => Array.from({ length: 14 }, (_, i) => i + 1).flatMap((d) => [
       reading(on(d, 20), 130 + (d % 3) + (d % 2 === 0 ? extra : 0)),
@@ -102,7 +124,8 @@ describe("possible patterns", () => {
     expect(findPatterns(missed(-15)).found).toEqual([]);
   });
   it("finds the pattern built into the sample data", () => {
-    expect(findPatterns(makeSample(now).entries).found.map((p) => p.name)).toEqual(["Noodle soup"]);
+    expect(findPatterns(makeSample(now).entries).found.map((p) => p.name)).toEqual(expect.arrayContaining(["Noodle soup", "Salty days"]));
+    expect(findPatterns(makeSample(now).entries).found).toHaveLength(2);
   });
   it("does not call one meal lower only because another was higher, or report the same readings twice", () => {
     const list = Array.from({ length: 24 }, (_, i) => i - 4).flatMap((d) => {

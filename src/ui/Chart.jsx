@@ -24,7 +24,7 @@ function Mark({ x, y, r, other }) {
   return <><circle className="gap" cx={x} cy={y} r="7" /><path className="mark other" d={cross} /></>;
 }
 
-const SALT_SIZE = { low: 0.65, regular: 1, high: 1.6, "": 1 };
+const SALT_SIZE = { low: 0.6, regular: 1, high: 1.9, "": 1 };
 const SaltDot = ({ x, y, r, salt }) => (
   <circle className={salt ? "mark ringed" : "mark unsure"} cx={x} cy={y} r={r * SALT_SIZE[salt]} />
 );
@@ -110,7 +110,8 @@ export default function Chart({ data, days, extras, focus = NO_FOCUS, setFocus }
     symptom: () => mostLogged(ofType(data.entries, "symptom").flatMap((e) => e.symptoms)),
   };
 
-  const eventDot = Math.max(dot, 4); // meals and symptoms are sparser, so they can stay larger
+  const eventDot = Math.max(dot, 4); // one meal or symptom is sparser, so its dots can stay larger
+  const saltDot = Math.max(dot, 2.5);
 
   const lines = [["Home reference", REFERENCE], ...(goal && bp(goal) !== bp(REFERENCE) ? [["Doctor’s goal", goal]] : [])];
   const values = [...bpDays.flatMap((d) => [d.systolic, d.diastolic]), ...lines.flatMap(([, l]) => [l.systolic, l.diastolic])];
@@ -211,7 +212,7 @@ export default function Chart({ data, days, extras, focus = NO_FOCUS, setFocus }
                   <g key={type}>
                     <line className="grid" x1={M.left} x2={right} y1={cy} y2={cy} />
                     {type === "meal"
-                      ? meals.map((d) => <SaltDot key={d.day} x={xOfDay(d.day)} y={cy} r={eventDot} salt={focus.meal ? "regular" : d.salt} />)
+                      ? meals.map((d) => <SaltDot key={d.day} x={xOfDay(d.day)} y={cy} r={focus.meal ? eventDot : saltDot} salt={focus.meal ? "regular" : d.salt} />)
                       : symptoms.map((d) => <CountDot key={d.day} x={xOfDay(d.day)} y={cy} r={eventDot} count={d.count} />)}
                   </g>
                 );

@@ -170,6 +170,10 @@ th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var
 .patterns li { background: var(--warn); border-radius: 12px; padding: 18px 20px; }
 .patterns h3 { margin: 0 0 6px; }
 
+.how summary { display: inline-flex; min-height: 44px; font-size: 1rem; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.how summary::after, .how[open] > summary::after { content: none; }
+.how p { color: var(--soft); max-width: 72ch; margin: 0 0 10px; }
+
 /* History */
 .day { margin-top: 26px; }
 .day h2 { font-size: 1.1rem; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
